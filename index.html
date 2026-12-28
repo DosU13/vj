@@ -466,7 +466,7 @@
       const win = frame.contentWindow;
       if (!win.__vjBridge) {
         const script = win.document.createElement('script');
-        script.src = new URL('vj-bridge.js', ROOT).href;
+        script.src = new URL('vj-bridge.js?2', ROOT).href;
         (win.document.head || win.document.documentElement).append(script);
       }
     } catch {

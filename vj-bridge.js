@@ -2,7 +2,9 @@
   vj-bridge.js: connects a VJ page to the VJ menu in index.html.
 
   Put this line in the <head> of every VJ page (the path is relative to the VJ's own folder):
-    <script src="../vj-bridge.js"></script>
+    <script src="../vj-bridge.js?2"></script>
+  The number is there because browsers keep this file for hours: after a change to it, raise the number here, in
+  index.html and in every VJ page (and in vj/to-site.py of the DROELOE project), so everybody gets the new one.
 
   While the page runs inside index.html, a right-click, or a long press on a touch screen,
   asks index.html to open its VJ menu. index.html can inject this file by itself on a web
