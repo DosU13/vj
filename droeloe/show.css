@@ -1,0 +1,24 @@
+/* Look of the pages for viewers (<body data-show>): only the picture, nothing to press.
+   What happens on the page is in engine.js. */
+:root { color-scheme: dark; --ivory: #f3e6cb; --gold: #ffe6a6; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #000; color: var(--ivory); font-family: "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; }
+body.idle { cursor: none; }
+
+/* dark: before the start and after the song */
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; transition: opacity 1.2s; }
+.dark #gl { opacity: 0; }
+
+/* the title: while the page loads, and at the end when the VJ plays only once */
+#loader { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.35em; margin: 0; padding: 0 6vw; text-align: center; text-wrap: balance; font: 400 clamp(38px, 6.4vw, 104px)/1 "Bodoni MT", "Didot", "Playfair Display", Georgia, serif; color: var(--gold); pointer-events: none; transition: opacity 1.2s; }
+#loader small { font: 400 clamp(15px, 1.3vw, 22px)/1.2 "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; color: rgba(243, 230, 203, 0.72); }
+#loader.off { opacity: 0; }
+
+/* one line of text: when the browser holds the sound back (it hides after a while), and at the end (it stays) */
+#hint { position: fixed; left: 0; right: 0; bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0; text-align: center; font-size: clamp(16px, 1.25vw, 24px); text-shadow: 0 0 14px #000, 0 0 4px #000; opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+#hint.on { opacity: 1; }
+body.idle:not(.over) #hint { opacity: 0; }
+
+#err { position: fixed; top: 20px; left: 20px; right: 20px; z-index: 2; max-width: 640px; padding: 14px 18px; font-size: 17px; background: #07070a; border: 1px solid #d9a441; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) { #gl, #loader, #hint { transition: none; } }
