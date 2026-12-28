@@ -3225,6 +3225,7 @@ async function main() {
     renderTrack();
   }
   audio.el.addEventListener('ended', endSong);
+  window.vjEndMs = (TAIL + 4) * 1000;   // Repeat and Shuffle in the VJ site's menu wait for the night and the end card (see ../vj-bridge.js)
   function showEnd() {
     if (app.mode === 'end') return;
     app.mode = 'end';

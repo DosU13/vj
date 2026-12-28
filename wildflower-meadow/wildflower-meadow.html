@@ -1978,6 +1978,7 @@ async function main() {
     renderTrack();
   }
   audio.el.addEventListener('ended', endSong);
+  window.vjAgain = begin;   // for Repeat in the VJ site's menu (see ../vj-bridge.js)
   async function loadFile(file) {
     if (!file) return;
     toast('Listening to the song…', 60000);

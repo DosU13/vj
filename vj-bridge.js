@@ -8,13 +8,23 @@
   asks index.html to open its VJ menu. index.html can inject this file by itself on a web
   server, but a page opened straight from disk (file://) only gets it through that line.
   Opened on its own, outside index.html, the page is left untouched.
+
+  Repeat and Shuffle in the menu need to know when a VJ is over. For a VJ that plays its song in an <audio>
+  element this works by itself: a few seconds after the song, Repeat presses the VJ's id="again-btn" button (or
+  loads the page again) and Shuffle brings another VJ. A VJ can say more about its ending, all of it optional:
+    window.vjAgain = () => {…}    starts the VJ again (Repeat), when there is no such button
+    window.vjEndMs = 16000        how long its ending stays on the screen after the song (8 seconds if not set)
+    window.vjOwnEnd = true        it ends, or loops, in its own way and calls window.vjEnded() when it is over.
+                                  That returns 'repeat' (start again), 'single' (stop) or 'shuffle' (just wait)
+  Shuffle opens a VJ with ?auto in its address: nobody may be there to press a start button.
 */
 (() => {
   'use strict';
   if (window.parent === window || window.__vjBridge) return;
   window.__vjBridge = true;
 
-  const openMenu = () => window.parent.postMessage({ vjBridge: 'menu' }, '*');
+  const tell = (what, more) => window.parent.postMessage({ vjBridge: what, ...more }, '*');
+  const openMenu = () => tell('menu');
   const closest = (node, selector) => (node instanceof Element ? node.closest(selector) : null);
   // Text fields keep the browser's own menu (paste, select all…).
   const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -97,4 +107,45 @@
       if (e.button === 2 && !closest(e.target, EDITABLE)) e.stopImmediatePropagation();
     }, true);
   }
+
+  // ---------- the end of the song ----------
+  let mode = 'single';   // what the menu says
+  let over = false;
+  function end(wait) { over = true; tell('over', { wait }); }
+  window.vjEnded = () => { if (mode !== 'repeat') end(0); return mode; };
+
+  function again() {
+    const button = document.getElementById('again-btn');
+    if (window.vjAgain) window.vjAgain();
+    else if (button) button.click();
+    else location.reload();
+  }
+  addEventListener('message', (e) => {
+    const said = e.source === window.parent && e.data && e.data.vjMenu;
+    if (!said) return;
+    mode = said.mode;
+    if (said.again) again();
+  });
+
+  // The song may play in an <audio> element that is not in the page, so it is met when it starts.
+  const songs = new WeakSet();
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (over) { over = false; tell('playing'); }
+    if (!songs.has(this)) {
+      songs.add(this);
+      // (a sound effect is no song)
+      this.addEventListener('ended', () => { if (!window.vjOwnEnd && this.duration > 30) end(window.vjEndMs ?? 8000); });
+    }
+    return play.call(this);
+  };
+
+  // ---------- fullscreen ----------
+  // The whole site goes fullscreen instead of this page, so it stays that way when Shuffle brings the next VJ.
+  // (Inside this page document.fullscreenElement is then always empty: every request switches it on or off.)
+  if (Element.prototype.requestFullscreen) {
+    Element.prototype.requestFullscreen = () => { tell('fullscreen'); return Promise.resolve(); };
+  }
+
+  tell('hello');
 })();

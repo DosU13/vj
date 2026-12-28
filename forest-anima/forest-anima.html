@@ -3795,11 +3795,12 @@ async function main() {
     const dir = app.dir;
     if (!dir || !world.built) return;
     // the song loops: at the end of the two bars of forest sounds it jumps back to its first beat
+    // (unless one round is enough, see oneRound)
     if (app.mode === 'play' && app.forcedT == null && audio.ok && !audio.el.paused) {
       const st = audio.time();
-      if (st >= dir.t0 + dir.loopLen - 0.02) { audio.el.currentTime = Math.max(0, st - dir.loopLen); audio.lastMT = -1; app.loops++; }
+      if (st >= dir.t0 + dir.loopLen - 0.02 && !oneRound()) { audio.el.currentTime = Math.max(0, st - dir.loopLen); audio.lastMT = -1; app.loops++; }
     }
-    if (app.mode === 'breath' && songTime() >= dir.t0 + dir.loopLen - 0.02) {
+    if (app.mode === 'breath' && songTime() >= dir.t0 + dir.loopLen - 0.02 && !oneRound()) {
       app.mode = 'play'; app.loops++; audio.el.currentTime = Math.max(0, songTime() - dir.loopLen); audio.lastMT = -1; audio.el.play().catch(() => {});
     }
     const t = app.mode === 'intro' && app.forcedT == null ? -PRELUDE : songTime();
@@ -4035,7 +4036,7 @@ async function main() {
     renderer.domElement.classList.add('in');
     ui.loader.classList.add('out');
     setTimeout(() => { ui.loader.hidden = true; }, 1000);
-    showStart();
+    if (params.has('auto')) begin(); else showStart();   // ?auto: Shuffle in the VJ site's menu brought it, nobody may be there to pick a light
   }
   function frame(now) {
     requestAnimationFrame(frame);
@@ -4133,6 +4134,19 @@ async function main() {
     if (app.mode !== 'play' || !app.dir) return;
     app.mode = 'breath'; app.breathT = audio.el.duration || songTime(); app.breathAt = performance.now();
   });
+  // The menu of the VJ site can ask for one round only: Single stops here, at the start screen; Shuffle brings
+  // another VJ (see ../vj-bridge.js). On Repeat, and when the page is opened by itself, the song loops.
+  window.vjOwnEnd = true;
+  window.vjAgain = () => { setThemeTarget(settings.theme); begin(); };
+  function oneRound() {
+    const next = window.vjEnded?.() ?? 'repeat';
+    if (next === 'repeat') return false;
+    audio.el.pause();
+    if (next === 'shuffle') app.frozen = true;   // the last picture stays until the next VJ comes
+    else { app.mode = 'intro'; app.veil = 0.4; showStart(); }
+    renderTrack();
+    return true;
+  }
   async function rebuildFor(an, isDefault) {
     setSong(an, isDefault);
     app.building = buildWorld(app.dir);
