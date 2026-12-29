@@ -201,10 +201,11 @@ function run(X){
     pass('comp',rt.f1,{tC:C,tD:D,tA:rt.ao2.texture,tB:rt.h2.texture,nf,dof,aoK:L.ao});
     MB.multiplyMatrices(pcam.projectionMatrix,pcam.matrixWorldInverse).multiply(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
     pass('mb',rt.f2,{tC:rt.f1.texture,tD:D,M:MB,mxv:.09,asp:W/H});
-    let s=rt.f2;rt.dn.forEach((d,i)=>{pass('dn',d,{tC:s.texture,px:[1/s.width,1/s.height],k1:i?0:.06});s=d});
+    let f=rt.f2;if(X.over)f=X.over(t,ctx,{src:rt.f2,dst:rt.f1,pass,W,H})||f; // something on top of the finished scene, still under glow and grain (lyrics.js)
+    let s=f;rt.dn.forEach((d,i)=>{pass('dn',d,{tC:s.texture,px:[1/s.width,1/s.height],k1:i?0:.06});s=d});
     let u=rt.dn[5];for(let i=4;i>=0;i--){pass('up',rt.up[i],{tC:rt.dn[i].texture,tL:u.texture,px:[1/u.width,1/u.height],k:.62});u=rt.up[i]}
     pass('str',rt.st1,{tC:rt.dn[1].texture,st:.0035,th:1.6});pass('str',rt.st2,{tC:rt.st1.texture,st:.0125,th:0});pass('str',rt.st1,{tC:rt.st2.texture,st:.045,th:0});
-    pass('fin',null,{tC:rt.f2.texture,tB:u.texture,tS:rt.st1.texture,res:[W,H],expo:L.expo,bloom:L.bloom,streak:L.streak,vig:L.vig,ca:L.ca,grain:L.grain,sat:L.sat,fade:L.fade,seed:Math.floor(t*60)*.013,tint:L.tint,flash:L.flash})}
+    pass('fin',null,{tC:f.texture,tB:u.texture,tS:rt.st1.texture,res:[W,H],expo:L.expo,bloom:L.bloom,streak:L.streak,vig:L.vig,ca:L.ca,grain:L.grain,sat:L.sat,fade:L.fade,seed:Math.floor(t*60)*.013,tint:L.tint,flash:L.flash})}
 
   /* ---------- the song and its clock ---------- */
   const audio=$('song')||new Audio(),dur=S.dur;audio.preload='auto';let sync=0,toggle,again,begin,drawStrip=()=>{},drawScore=()=>{},cT=0,cP=0;
@@ -217,7 +218,7 @@ function run(X){
   /* ---------- every frame ---------- */
   function fit(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,k=Math.min(1,maxH/h)*quality;cv.style.width='100%';const a=Math.max(2,Math.round(w*k)),b=Math.max(2,Math.round(h*k));if(cv.width!==a||cv.height!==b)R.setSize(a,b,false);size(a,b)}
   let slow=0,lastF=0,manual=false;
-  function frame(now){requestAnimationFrame(frame);if(manual||over)return;fit();const dt=now-lastF,a=clock(),on=show||$('gate').classList.contains('off');lastF=now;render(on?a+sync/1000:X.still);drawScore(a);
+  function frame(now){requestAnimationFrame(frame);if(manual||over)return;fit();const dt=now-lastF,a=clock(),on=show||$('gate').classList.contains('off');lastF=now;ctx.gate=!on;render(on?a+sync/1000:X.still);ctx.gate=false;drawScore(a);
     if(quiet>=0){quiet=Math.min(dur,quiet+Math.min(dt,100)/1000);if(quiet===dur)again()}
     if((quiet>=0||!audio.paused)&&!document.hidden&&dt<200){slow=slow*.98+(dt>22?1:0)*.02;if(slow>.6&&quality>.5){quality=Math.max(.5,quality-.12);slow=0}}}
 
@@ -272,5 +273,5 @@ function run(X){
   }catch(e){console.error(e);fail(e.message);if(!show)$('start').hidden=true}};
   if(show)requestAnimationFrame(()=>setTimeout(load));else load(); // viewers see the title first
 }
-return{T,V,PI,TAU,clamp,mix,sm,fract,hash,rng,E,num,l3,U,mat,mesh,M4,envMap,shallow,run,MOVES};
+return{T,V,PI,TAU,clamp,mix,sm,fract,hash,rng,E,num,l3,U,F,mat,mesh,M4,envMap,shallow,run,MOVES};
 })();

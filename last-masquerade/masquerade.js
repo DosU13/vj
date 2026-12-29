@@ -220,6 +220,7 @@ moves.close=(s,e)=>{const p=l3(s.p,e);return{p,l:l3(s.l,e),f:nextCur(p.z,p.z-.7)
 
 /* ---------- every frame ---------- */
 function update(t,c){
+  c.ly.update(t);
   const {S,L,scene,cam,U}=c,at=S.at,sh=c.shot,o=c.o,set=sh.set||'H',H=set==='H',kick=U.uKick.value,sn=U.uSnare.value,voc=U.uVoc.value,bar=S.bar,w=U.uW.value;
   const d1=t>=at(25)&&t<at(41),d2=t>=at(65)&&t<at(81),drop=d1||d2,ecl1=sm(at(23,8),at(24,2),t)*(t<at(25)?1:0),ecl2=sm(at(72),at(72,7),t)*(t<at(75)?1:0),ec=Math.max(ecl1,ecl2);
   c.H.visible=H;c.D.visible=set==='D';c.Q.visible=set==='Q';c.floor.visible=c.mir.on=set!=='Q';
@@ -272,7 +273,10 @@ function update(t,c){
   if(t>=at(25)&&t<at(25)+.7)L.expo*=1+.9*Math.exp(-(t-at(25))*7)*(c.calm?.3:1);if(t>=at(65)&&t<at(65)+.7)L.expo*=1+1.0*Math.exp(-(t-at(65))*7)*(c.calm?.3:1);if(end>0)L.expo*=1+.7*end*end+1.6*end**8;if(t>=at(81)&&t<at(82))L.expo*=1+2.4*Math.exp(-(t-at(81))*3.4);
   L.fade=sm(0,2.6,t)*(1-sm(S.dur-7,S.dur-1,t));
 }
+/* the lyrics: rows of every line, [number of words, width of the row]; tall: for phones held upright */
+const LY={rows:{"You're the one 'til my tan fades away":[[3,1],[5,1]],"Get on a train and we'll be strangers again":[[4,1],[3,.62],[2,1]],"We'll be strangers again":[[2,.5],[1,1],[1,.42]]},
+  tall:{"You're the one 'til my tan fades away":[[3,1],[3,.8],[2,1]],"Get on a train and we'll be strangers again":[[4,1],[3,.8],[1,1],[1,.5]],"We'll be strangers again":[[2,.6],[1,1],[1,.5]]}};
 const FZ=[[25,8.4],[27,8.4],[29,8.4],[65,8.6],[67,8.1],[69,8.5],[75,8.5]];
 const build0=build;build=c=>{build0(c);const T1=c.T1=c.tierList;c.fal=[...Array(8)].map((_,i)=>{const A=(-30+180*(i+.35)/8)*PI/180,sd=i%2?1:-1,X=-Math.sin(A)*2.3+Math.cos(A)*sd*(1.9+.4*hash(i*3.3)),Z=-Math.cos(A)*2.3-Math.sin(A)*sd*(1.9+.4*hash(i*3.3)),a=Math.atan2(-X,-Z)+PI,k=['volto','moth','stag','volto','moth','stag','volto','moth'][i],p=[X,3.0+1.0*hash(i*5.7),Z],SK=c.SK;const m=[mesh(MK.shell(k,.55),SK[k],[M4(p)],{iA:[4,[-9,hash(i),1,i%2]]}),mesh(MK.gold(k,.55),SK.gold,[M4(p)],{iA:[4,[-9,hash(i),1,i%2]]})];m.forEach(q=>{q.frustumCulled=false;c.H.add(q)});return{p,a:A-PI,m}})};
-VJ.run({song:'Sunburn',title:'The Last Masquerade',still:21,mirror:{y:0},look:{mmPer:95,aoR:.8},freeze:S=>FZ.map(([b,s])=>[S.at(b,s),S.at(b,10)]),build:c=>build(c),update,shots,moves});
+VJ.run({song:'Sunburn',title:'The Last Masquerade',still:21,mirror:{y:0},look:{mmPer:95,aoR:.8},freeze:S=>FZ.map(([b,s])=>[S.at(b,s),S.at(b,10)]),build:c=>{build(c);c.ly=LYRICS.make(c,LY)},update,over:(t,c,g)=>c.gate?null:c.ly.draw(g),shots,moves});
 })();
