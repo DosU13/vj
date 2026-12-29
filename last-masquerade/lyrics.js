@@ -82,7 +82,9 @@ const FN=`float fp=length(fwidth(vU)/uTx.xy)*.6,dE=.5;if(vG.w>.5){float e=max(1.
 const FE=`{vec3 w=normalize(vViewPosition);float nv=clamp(dot(normal,w),0.,1.),fb=.70+.60*vn(vQ*vec3(120.,74.,60.)),nap=.60+.85*fbm(vQ*vec3(1.9,2.8,2.)+vG.z*9.),lt=.46+.54*clamp(dot(normal,normalize(vec3(-.45,.8,.4))),0.,1.),
  rim=pow(1.-nv,1.25);vec3 vl=uSh*(rim*1.9+.012)*fb*nap*lt*(vG.w>.5?1.:.26);totalEmissiveRadiance+=vl*(1.-gd)+gd*vec3(1.,.47,.10)*(.030+(ht*.85+ec)*uHot.y*(.35+.65*nv)+uHot.x*(vG.w>.5?exp(-max(dE,0.)*70.)*4.5:.55)*(.25+1.1*vn(vQ*vec3(2.2,2.,2.)+vec3(0.,-uT*2.1,uT*.7)))*(.5+.7*uVoc))+vec3(1.,.38,.08)*(em*7.+ex*5.5)*uHot.y;}`;
 
-function make(c,{rows,tall,sheen=[.40,.32,.28],shade=.78,calm=2.6,expo=1.12,halo=[.050,.031,.015],fill=[.64,.84],depth=.30}){
+/* join: the same words again within so many seconds stay in place; lead: a line comes so long before its first syllable (a number, or by its words);
+   roll: when the next line starts within so many seconds, both sit on a drum that turns one step (0 = never); cuts: moments at which the words are gone at once */
+function make(c,{rows,tall,sheen=[.40,.32,.28],shade=.78,calm=2.6,expo=1.12,halo=[.050,.031,.015],fill=[.64,.84],depth=.30,join=1.6,lead=1.2,roll=0,cuts=[]}){
   const S=c.S,R=c.R,LN=S.lyrics,chars=[...new Set(LN.flatMap(l=>l[3].map(s=>s[0]).join('').replace(/'/g,'’').split('')))],at=atlas(chars);
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(36,16/9,.1,200),grp=new T.Group();sc.add(grp);
   /* what the gold letters reflect: light left and above, less on the right, a warm floor */
@@ -93,13 +95,13 @@ function make(c,{rows,tall,sheen=[.40,.32,.28],shade=.78,calm=2.6,expo=1.12,halo
     const m=new T.Mesh(new T.BufferGeometry(),mat({specularIntensity:0},{u,vd:VD,vn:'objectNormal=lR()*objectNormal;',vp:VP,fd:FD,fc:FC,fr:FR,fn:FN,fe:FE,fo:'gl_FragColor=vec4(gl_FragColor.rgb*vA,vA);'}));m.frustumCulled=false;m.visible=false;grp.add(m);return{m,u}});
   /* the same words sung again right after each other stay in place: they go back to velvet and turn to gold once more */
   const runs=[],lastT=l=>l[3][l[3].length-1][1];
-  LN.forEach(l=>{const p=runs[runs.length-1],text=l[3].map(s=>s[0]+s[3]).join('|');if(p&&p.text===text&&l[0]-lastT(p.L[p.L.length-1])<1.6)p.L.push(l);else runs.push({text,L:[l],i:runs.length})});
+  LN.forEach(l=>{const p=runs[runs.length-1],text=l[3].map(s=>s[0]+s[3]).join('|'),g=p?l[0]-lastT(p.L[p.L.length-1]):0;if(p&&p.text===text&&g<join&&g>=roll)p.L.push(l);else runs.push({text,L:[l],i:runs.length})});
   /* a line comes about two beats before its first syllable. When the last one is still there, that one burns away first; the time between them decides how fast */
+  const words=l=>{const w=[];for(const s of l[3])w[s[3]]=(w[s[3]]||'')+s[0];return w.join(' ')},ahead=r=>lead[words(r.L[0])]??(+lead||1.2);
   runs.forEach((r,i)=>{const z=r.L[r.L.length-1],n=runs[i+1],l=lastT(z),free=z[1]+(z[2]||0)+.35;r.solo=z[1]-l>4;r.out=r.solo?z[1]:free;r.dOut=r.solo?.5:.9; // the held word ends with the voice, one beat before the drop
-    
-    if(n){const g=n.L[0][0]-l;n.in=n.L[0][0]-1.2;if(n.in<free+.5){r.out=l+Math.min(.55,.38*g);r.dOut=Math.min(.5,.28*g);n.in=r.out+.55*r.dOut}n.dIn=Math.min(.6,.75*(n.L[0][0]-n.in))}});
-  runs[0].in=runs[0].L[0][0]-1.2;runs[0].dIn=.6;
-  const words=l=>{const w=[];for(const s of l[3])w[s[3]]=(w[s[3]]||'')+s[0];return w.join(' ')};
+    const cut=cuts.find(x=>x>l&&x<r.out+r.dOut);if(cut){r.out=cut-.02;r.dOut=.0199}
+    if(n){const g=n.L[0][0]-l;n.in=n.L[0][0]-ahead(n);if(g<roll){r.ro=n.ri=true;n.in=r.out=l+.36*g;n.dIn=r.dOut=.44*g;return}if(n.in<free+.5&&!cut){r.out=l+Math.min(.55,.38*g);r.dOut=Math.min(.5,.28*g);n.in=r.out+.55*r.dOut}n.dIn=Math.min(.6,.75*(n.L[0][0]-n.in))}});
+  runs[0].in=runs[0].L[0][0]-ahead(runs[0]);runs[0].dIn=.6;
   const geo={},shape=(r,k)=>{const id=r.text+k;if(!geo[id])geo[id]=block(r.L[0][3],(k?tall:rows)[words(r.L[0])],at,depth);return geo[id]};
   runs.forEach(r=>shape(r,0));
   let W=0,H=0,tx=null,b1=null,b2=null,b3=null,b4=null,on=false;const ly={calm,shade,slot,runs,scene:sc,cam,halo:V(...halo),
@@ -109,12 +111,14 @@ function make(c,{rows,tall,sheen=[.40,.32,.28],shade=.78,calm=2.6,expo=1.12,halo
       for(const r of runs){if(t<r.in||t>r.out+r.dOut)continue;const s=slot[r.i%2],g=shape(r,k),L=r.L;s.m.geometry=g.G;s.m.visible=on=true;
         /* which repeat is on: it takes over a moment before its first syllable */
         let j=0;while(j+1<L.length&&t>=L[j+1][0]-BACK)j++;const l=L[j],y=l[3],last=lastT(l),u=s.u.uS.value;
-        y.forEach((q,i)=>{const solo=r.solo&&j===L.length-1&&q[3]!==y[y.length-1][3];u[i].set(q[1],j?l[0]-BACK:-1,l[2]&&q[1]+l[2]>last+.1?q[1]+l[2]:FAR,solo?last+.75+.10*i:r.out)});
-        s.u.uIn.value.set(r.in,r.dIn,r.solo&&t<r.out-.05?.7:r.dOut);
+        y.forEach((q,i)=>{const solo=r.solo&&j===L.length-1&&q[3]!==y[y.length-1][3];u[i].set(q[1],j?l[0]-BACK:-1,l[2]&&q[1]+l[2]>last+.1?q[1]+l[2]:FAR,solo?last+.75+.10*i:r.ro?r.out+.4*r.dOut:r.out)});
+        s.u.uIn.value.set(r.ri?-9:r.in,r.dIn,r.solo&&t<r.out-.05?.7:r.ro?.5*r.dOut:r.dOut);
         /* moves: a slow push and turn on every line, one step closer with every repeat; the long last word comes to the middle and gets hotter */
         const a=(t-r.in)/(r.out+r.dOut-r.in),sg=r.i%2?1:-1,step=j+(j?E.out5(clamp((t-l[0]+BACK)/.4))-1:0),hold=r.solo&&j===L.length-1?sm(last+.9,last+3.4,t):0,rise=r.solo&&j===L.length-1?clamp((t-last)/(l[1]-last)):0;
         s.u.uHot.value.set(sm(0,1,rise),c.calm?.45:1,0);const z=(1+.035*a)*(1+(k?.02:.045)*step)*(1+(k?.45:.95)*hold+.35*rise*rise);s.m.scale.setScalar(z);s.m.position.set(0,-g.rowOf[y.length-1]*hold*z,0);
-        s.m.rotation.set(.05*Math.sin(t*.61+r.i)-.02,sg*mix(.17,-.09,E.io(clamp((t-r.in)/(r.L.length>1?9:4.2))))*(1-.5*hold)+.02*Math.sin(t*.9),0)}
+        s.m.rotation.set(.05*Math.sin(t*.61+r.i)-.02,sg*mix(.17,-.09,E.io(clamp((t-r.in)/(r.L.length>1?9:4.2))))*(1-.5*hold)+.02*Math.sin(t*.9),0);
+        /* the drum: the old line turns up and burns away, the new one comes from below and clicks into place */
+        if(r.ri||r.ro){const q=t-r.in-r.dIn,th=(r.ro?E.io(clamp((t-r.out)/r.dOut)):0)*Math.PI/2-(r.ri?q<0?E.io(clamp((t-r.in)/r.dIn))*-Math.PI/2+Math.PI/2:c.calm?0:.09*Math.exp(-q*15)*Math.sin(q*48):0),h=(g.h*.5+.35)*z;s.m.position.y+=h*Math.sin(th);s.m.position.z+=h*(Math.cos(th)-1);s.m.rotation.x-=th}}
       if(on){cam.fov=36;const f=k?fill[1]:fill[0]*Math.min(1,2.05/asp),d=BW/(f*2*Math.tan(cam.fov*Math.PI/360)*asp);cam.aspect=asp;cam.position.set(0,0,d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();sc.environmentRotation.set(0,.22*Math.sin(t*.7),.10*Math.sin(t*.53))}
       return on},
     /* draws the text over the finished scene, before glow and film grain */

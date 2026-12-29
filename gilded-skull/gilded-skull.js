@@ -307,6 +307,15 @@ function update(t,c){
   L.fade=sm(0,2.4,t)*(t>230.12?0:1);
 }
 const FZ=[[22,3.05],[26,3.1],[54,3.1],[58,3.1]];
-const build0=build,build1=c=>{build0(c);c.bm=[];c.scene.traverse(m=>{if(m.material&&(m.material.envMap===c.envB||m.material.envMap===c.envC)&&!c.bm.includes(m.material))c.bm.push(m.material)})};
-VJ.run({song:'Step by Step',title:'Gilded Skull',still:110.2,look:{mmPer:200,aoR:1.4},freeze:S=>FZ.map(([b,s])=>[S.at(b,s),S.at(b,4)]),build:build1,update,shots,moves});
+/* the lyrics: fill: how much of the screen's width the text takes (wide screen, phone); rows of every line, [number of words, width of the row]; tall: for phones held upright; cuts: words are gone at once */
+const LY={fill:[.416,.546],cuts:[110.593,161.883],sheen:[.64,.53,.47],shade:.84,calm:3.6,
+  rows:{'Did I walk too far to turn around? (round)':[[5,1],[3,1],[1,.42]],'Did I walk too far to turn around?':[[5,1],[3,1]],'too far to turn around, round':[[2,.5],[3,1],[1,.5]],'too far to turn around':[[2,.5],[3,1]],
+    'Step by step by step by step by':[[4,1],[4,1]],'In a circle through the wretched':[[3,.72],[2,.78],[1,.6]],'all because they assumed this,':[[3,1],[2,.9]],'even mattered, trapped beneath':[[2,1],[2,1]]},
+  tall:{'Did I walk too far to turn around? (round)':[[3,.9],[2,.72],[2,.72],[1,.84],[1,.62]],'Did I walk too far to turn around?':[[3,.9],[2,.72],[2,.72],[1,.84]],'too far to turn around, round':[[2,.72],[2,.72],[1,.84],[1,.6]],'too far to turn around':[[2,.72],[2,.72],[1,.8]],
+    'Step by step by step by step by':[[2,.76],[2,.75],[2,.75],[2,.75]],'In a circle through the wretched':[[3,.95],[2,1],[1,.88]],'all because they assumed this,':[[2,1],[2,1],[1,.42]],'even mattered, trapped beneath':[[1,.46],[1,.94],[1,.74],[1,.82]]}};
+/* a held last word stays while it is sung, as long as the next line still gets .8 seconds. The big moments stay free: the words have burned away when the next scene starts (bars 33, 65 and the landing of the crown) */
+const free=(S,R)=>{R.forEach((r,i)=>{const n=R[i+1];if(!n||n.in>r.out+r.dOut)return;const x=Math.min(r.L[r.L.length-1][1],n.L[0][0]-.8-.55*r.dOut);if(x>r.out){r.out=x;n.in=x+.55*r.dOut;n.dIn=Math.min(.6,.75*(n.L[0][0]-n.in))}});
+  for(const x of[S.at(33),S.at(65),S.at(68,8)]){const r=R.findLast(r=>r.L[0][0]<x),z=r.L[r.L.length-1];r.out=z[1]+(z[2]||0);r.dOut=x-.01-r.out}};
+const build0=build,build1=c=>{build0(c);c.bm=[];c.scene.traverse(m=>{if(m.material&&(m.material.envMap===c.envB||m.material.envMap===c.envC)&&!c.bm.includes(m.material))c.bm.push(m.material)});c.ly=LYRICS.make(c,LY);free(c.S,c.ly.runs)};
+VJ.run({song:'Step by Step',title:'Gilded Skull',still:110.2,look:{mmPer:200,aoR:1.4},freeze:S=>FZ.map(([b,s])=>[S.at(b,s),S.at(b,4)]),build:build1,update:(t,c)=>{update(t,c);c.ly.update(t)},over:(t,c,g)=>c.gate?null:c.ly.draw(g),shots,moves});
 })();

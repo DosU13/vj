@@ -397,6 +397,19 @@ function update(t,c){
   L.mmPer=M?62:80;L.aoR=M?(sh.k&&sh.k<.05?.35:.8):.9;L.expo=1.08;L.sat=1.06;L.bloom=.075+.03*(drop?kick:0);L.streak=.04+.06*(drop?sn:0);L.ca=drop?.35:.2;
   if(t>=at(17)&&t<at(17)+.6)L.expo*=1+1.0*Math.exp(-(t-at(17))*9)*(c.calm?.3:1);if(t>=at(45)&&t<at(45)+.6)L.expo*=1+1.2*Math.exp(-(t-at(45))*8)*(c.calm?.3:1);
   L.fade=sm(0,2.5,t)*(1-sm(S.dur-6,S.dur-.8,t));
+  c.ly.update(t);
 }
-VJ.run({song:'BACKBONE',title:'Clockwork',still:8,look:{mmPer:62,aoR:.7},freeze:S=>[[S.at(44,14.45),S.at(45)]],build,update,shots,moves});
+/* the lyrics (lyrics.js): rows of every line, [number of words, width of the row]; tall: for phones held upright */
+const LY={rows:{'Flat on the floor of my life':[[3,1],[4,1]],'The world just leaves me behind':[[3,1],[3,1]],'I wanted more at this point':[[3,1],[3,1]],'But I keep losing my voice':[[3,1],[3,1]],
+    "I don't wanna be like that though":[[3,1],[4,1]],"(Ooh) I don't wanna be like that though":[[1,.27],[3,1],[4,1]],'(Ooh) better grow a fucking backbone':[[1,.27],[2,1],[3,1]],
+    'Hit me like a train':[[2,.6],[3,1]],'Novocaine to the face all day':[[1,1],[5,1]],'Lock it like a chain in my brain':[[5,1],[3,.72]],'Lace it in my veins':[[2,.6],[3,1]],
+    'Backbone, backbone, backbone, back-back-backbone':[[2,1],[1,.5],[1,1]],'Backbone, backbone, ba-ba-ba-backbone, backbone':[[2,1],[1,1],[1,.5]],'Backbone, backbone, backbone, backbone':[[2,1],[2,1]],
+    'Backbone, ba-ba-backbone, backbone, backbone':[[1,.5],[1,.8],[2,1]],'Ba-ba-ba-backbone, backbone, backbone, backbone':[[1,1],[2,1],[1,.5]],'Backbone, backbone, grow a fucking back-':[[2,1],[4,1]],'Whoa-oh-oh-oh-oh':[[1,1]]},
+  tall:{'Flat on the floor of my life':[[3,1],[1,.8],[3,1]],'The world just leaves me behind':[[2,1],[2,1],[2,1]],'I wanted more at this point':[[2,1],[2,.8],[2,1]],'But I keep losing my voice':[[3,1],[1,.8],[2,1]],
+    "I don't wanna be like that though":[[3,1],[2,.7],[2,1]],"(Ooh) I don't wanna be like that though":[[1,.38],[3,1],[2,.7],[2,1]],'(Ooh) better grow a fucking backbone':[[1,.38],[2,1],[2,.9],[1,1]],
+    'Hit me like a train':[[2,.7],[2,.6],[1,1]],'Novocaine to the face all day':[[1,1],[3,1],[2,.7]],'Lock it like a chain in my brain':[[2,.6],[3,1],[3,1]],'Lace it in my veins':[[2,.8],[2,.6],[1,1]],
+    'Backbone, backbone, backbone, back-back-backbone':[[1,1],[1,1],[1,1],[1,1]],'Backbone, backbone, ba-ba-ba-backbone, backbone':[[1,1],[1,1],[1,1],[1,1]],'Backbone, backbone, backbone, backbone':[[1,1],[1,1],[1,1],[1,1]],
+    'Backbone, ba-ba-backbone, backbone, backbone':[[1,1],[1,1],[1,1],[1,1]],'Ba-ba-ba-backbone, backbone, backbone, backbone':[[1,1],[1,1],[1,1],[1,1]],'Backbone, backbone, grow a fucking back-':[[1,1],[1,1],[3,1],[1,.6]],'Whoa-oh-oh-oh-oh':[[1,1]]},
+  join:2.5,roll:.6,lead:{'Whoa-oh-oh-oh-oh':.016},fill:[.416,.546],sheen:[.55,.45,.39],shade:.88,calm:4.6};
+VJ.run({song:'BACKBONE',title:'Clockwork',still:8,look:{mmPer:62,aoR:.7},freeze:S=>[[S.at(44,14.45),S.at(45)]],build:c=>{build(c);c.ly=LYRICS.make(c,{...LY,cuts:[c.S.at(17),c.S.at(45)]})},update,over:(t,c,g)=>c.gate?null:c.ly.draw(g),shots,moves});
 })();
